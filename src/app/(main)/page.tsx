@@ -4,8 +4,8 @@ import Image from "next/image";
 import { getDestinations } from "@/services/destinationQueries";
 import { getAllCrowdSummaries } from "@/services/crowdQueries";
 import { DestinationCard } from "@/components/destinations/DestinationCard";
-import { CrowdStatusBadge } from "@/components/crowd/CrowdStatusBadge";
-import { SimulatedNotice } from "@/components/crowd/SimulatedNotice";
+import { LiveCrowdOverviewSection } from "@/components/crowd/LiveCrowdOverviewSection";
+import { ConservationImpactSection } from "@/components/sections/ConservationImpactSection";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { generateWebsiteSchema, generateOrganizationSchema } from "@/lib/utils/seoMetadata";
 import {
@@ -54,7 +54,7 @@ export default async function HomePage() {
       />
 
       {/* 1. HERO SECTION - Full Viewport Coverage (No white cut at bottom) */}
-      <section className="relative min-h-[calc(100vh-5rem)] flex flex-col justify-center items-center overflow-hidden py-16 sm:py-24">
+      <section className="relative min-h-[calc(100vh-3.5rem)] flex flex-col justify-center items-center overflow-hidden py-16 sm:py-24">
         {/* Background Image with Cinematic Zoom Motion & Glass Overlay */}
         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
           <div className="relative w-full h-full hero-zoom-animation">
@@ -137,65 +137,7 @@ export default async function HomePage() {
       </section>
 
       {/* 2. LIVE CROWD OVERVIEW WIDGET */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 relative z-20">
-        <GlassCard className="p-6 sm:p-8 space-y-6 border-amber-900/15">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200/60 pb-5">
-            <div>
-              <div className="flex items-center gap-2">
-                <Activity className="w-5 h-5 text-amber-600" />
-                <h2 className="font-serif font-bold text-xl sm:text-2xl text-slate-900">
-                  Live Monument Density & Crowd Overview
-                </h2>
-              </div>
-              <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                Current telemetry status and entry queue flow across key historical sites
-              </p>
-            </div>
-
-            <Link
-              href="/crowd-status"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:text-amber-800 transition-colors group"
-            >
-              <span>Full Analytics Dashboard</span>
-              <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {crowdSummaries.slice(0, 4).map((c) => (
-              <div
-                key={c.destinationId}
-                className="p-4 rounded-xl bg-white/70 border border-slate-200/80 space-y-2 hover:border-amber-400/50 transition-all"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-900 truncate">
-                    {c.name}
-                  </span>
-                  <CrowdStatusBadge level={c.currentCrowdLevel} size="sm" />
-                </div>
-                <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1">
-                  <span>Est. Wait: <strong>{c.waitTimeMinutes} mins</strong></span>
-                  <span className="capitalize text-slate-700 font-medium">{c.crowdTrend} trend</span>
-                </div>
-                <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                  <div
-                    className={`h-full ${
-                      c.currentCrowdPercentage > 75
-                        ? "bg-rose-500"
-                        : c.currentCrowdPercentage > 45
-                        ? "bg-amber-500"
-                        : "bg-emerald-500"
-                    }`}
-                    style={{ width: `${c.currentCrowdPercentage}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <SimulatedNotice compact />
-        </GlassCard>
-      </section>
+      <LiveCrowdOverviewSection summaries={crowdSummaries} />
 
       {/* 3. FEATURED HERITAGE DESTINATIONS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
@@ -319,61 +261,7 @@ export default async function HomePage() {
       </section>
 
       {/* 5. BENEFITS OF SMART TOURISM */}
-      <section className="bg-slate-900 text-white py-20 relative overflow-hidden">
-        <div className="absolute inset-0 bg-radial-gradient from-amber-600/10 via-transparent to-transparent pointer-events-none" />
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 relative z-10">
-          <div className="text-center max-w-2xl mx-auto space-y-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-400 block">
-              Conservation & Experience
-            </span>
-            <h2 className="font-serif text-3xl sm:text-4xl font-bold">
-              Why Smart Crowd Management Matters
-            </h2>
-            <p className="text-sm text-slate-400">
-              Uncontrolled surges accelerate the degradation of fragile sandstone and marble structures while diminishing visitor satisfaction.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-2xl bg-slate-800/60 border border-slate-700/60 space-y-4">
-              <div className="w-12 h-12 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-              <h3 className="font-serif font-bold text-xl text-white">
-                Structural Preservation
-              </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Regulating peak footfall reduces microscopic abrasion on ancient marble plinths and curtails moisture spikes inside sealed cave sanctuaries like Ajanta and Ellora.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-slate-800/60 border border-slate-700/60 space-y-4">
-              <div className="w-12 h-12 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center">
-                <Clock className="w-6 h-6" />
-              </div>
-              <h3 className="font-serif font-bold text-xl text-white">
-                Zero Queue Waiting Times
-              </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Visitors with reserved slots bypass lengthy on-site ticketing queues in harsh sun, cutting security check times from 45+ minutes to under 8 minutes.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-slate-800/60 border border-slate-700/60 space-y-4">
-              <div className="w-12 h-12 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
-                <Users className="w-6 h-6" />
-              </div>
-              <h3 className="font-serif font-bold text-xl text-white">
-                Atmosphere & Serenity
-              </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Appreciating the symphony of Persian calligraphy, Rajput mirrorwork, or rock-cut chaitya halls requires contemplative quietude rather than congested corridors.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <ConservationImpactSection />
 
       {/* 6. VISITOR TESTIMONIALS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
