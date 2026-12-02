@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { getDestinations, getFeaturedDestinations } from "@/services/destinationQueries";
+import { getDestinations } from "@/services/destinationQueries";
 import { getAllCrowdSummaries } from "@/services/crowdQueries";
 import { DestinationCard } from "@/components/destinations/DestinationCard";
 import { CrowdStatusBadge } from "@/components/crowd/CrowdStatusBadge";
@@ -32,9 +32,11 @@ export const metadata = {
 };
 
 export default async function HomePage() {
-  const featuredDestinations = await getFeaturedDestinations();
-  const allDestinations = await getDestinations();
-  const crowdSummaries = await getAllCrowdSummaries();
+  const [allDestinations, crowdSummaries] = await Promise.all([
+    getDestinations(),
+    getAllCrowdSummaries(),
+  ]);
+  const featuredDestinations = allDestinations.filter((d) => d.is_featured);
 
   const websiteSchema = generateWebsiteSchema();
   const orgSchema = generateOrganizationSchema();

@@ -499,6 +499,7 @@ export async function processTurnstileScan(
     qrIssuedTimestampMs?: number;
   }
 ): Promise<ScanResult> {
+  invalidateCrowdTelemetryCache();
   const cleanRef = ticketReference.trim().toUpperCase();
   if (!cleanRef || cleanRef.length < 5) {
     return {
@@ -760,6 +761,7 @@ export async function calibrateCrowdMetrics(
     trendOverride?: CrowdTrend;
   }
 ): Promise<{ success: boolean; snapshot: CrowdLiveSnapshot; message: string }> {
+  invalidateCrowdTelemetryCache();
   const config = getDestinationCrowdConfig(destinationIdOrSlug);
   const dest = INITIAL_DESTINATIONS.find(
     (d) => d.id === destinationIdOrSlug || d.slug === destinationIdOrSlug
@@ -869,6 +871,90 @@ export function getDestinationCrowdConfig(destinationIdOrSlug: string): Destinat
   );
 }
 
+const CROWD_CACHE_TTL_MS = 15_000;
+
+declare global {
+  var __CROWD_TELEMETRY_CACHE__:
+    | { data: MonumentCrowdTelemetry[]; expiresAt: number }
+    | undefined;
+}
+
+export function invalidateCrowdTelemetryCache() {
+  globalThis.__CROWD_TELEMETRY_CACHE__ = undefined;
+}
+
+function mapSnapshotRow(
+  data: any,
+  dest: Destination,
+  config: DestinationCrowdConfig
+): CrowdLiveSnapshot {
+  return {
+    id: data.id,
+    destination_id: data.destination_id,
+    destination_name: dest.name,
+    destination_slug: dest.slug,
+    recorded_at: data.recorded_at,
+    previous_visitors: data.previous_visitors,
+    total_entries: data.total_entries,
+    total_exits: data.total_exits,
+    current_visitors: data.current_visitors,
+    max_capacity: data.max_capacity,
+    occupancy_percentage: Number(data.occupancy_percentage),
+    crowd_status: data.crowd_status,
+    avg_entry_rate_per_min: Number(data.avg_entry_rate_per_min),
+    avg_exit_rate_per_min: Number(data.avg_exit_rate_per_min),
+    queue_length: data.queue_length,
+    estimated_wait_time_minutes: data.estimated_wait_time_minutes,
+    crowd_trend: data.crowd_trend,
+    data_source: data.data_source,
+    is_simulated: data.is_simulated,
+    last_telemetry_at: data.last_telemetry_at || data.recorded_at,
+    thresholds: {
+      low: config.threshold_low,
+      moderate: config.threshold_moderate,
+      high: config.threshold_high,
+    },
+  };
+}
+
+function buildMonumentTelemetry(
+  dest: Destination,
+  snapshotOverride?: CrowdLiveSnapshot
+): MonumentCrowdTelemetry {
+  const config = getDestinationCrowdConfig(dest.id);
+  const snapshot =
+    snapshotOverride ||
+    state.snapshots.get(dest.id) ||
+    state.snapshots.get(dest.slug)!;
+
+  const predictions = generateShortTermPredictions(
+    snapshot.current_visitors,
+    snapshot.max_capacity,
+    snapshot.avg_entry_rate_per_min,
+    snapshot.avg_exit_rate_per_min,
+    config
+  );
+
+  const hourlyTrends = generateHistoricalHourlyTelemetry(
+    dest,
+    config,
+    snapshot.current_visitors
+  );
+
+  const recentScans = state.scans
+    .filter((s) => s.destination_id === dest.id)
+    .slice(0, 8);
+
+  return {
+    destination: dest,
+    config,
+    snapshot,
+    predictions,
+    hourlyTrends,
+    recentScans,
+  };
+}
+
 export async function getMonumentCrowdTelemetry(
   destinationIdOrSlug: string
 ): Promise<MonumentCrowdTelemetry | null> {
@@ -876,6 +962,12 @@ export async function getMonumentCrowdTelemetry(
     (d) => d.id === destinationIdOrSlug || d.slug === destinationIdOrSlug
   );
   if (!dest) return null;
+
+  const cached = globalThis.__CROWD_TELEMETRY_CACHE__;
+  if (cached && cached.expiresAt > Date.now()) {
+    const hit = cached.data.find((t) => t.destination.id === dest.id);
+    if (hit) return hit;
+  }
 
   const config = getDestinationCrowdConfig(dest.id);
   let snapshot = state.snapshots.get(dest.id);
@@ -893,74 +985,64 @@ export async function getMonumentCrowdTelemetry(
         .maybeSingle();
 
       if (data) {
-        snapshot = {
-          id: data.id,
-          destination_id: data.destination_id,
-          destination_name: dest.name,
-          destination_slug: dest.slug,
-          recorded_at: data.recorded_at,
-          previous_visitors: data.previous_visitors,
-          total_entries: data.total_entries,
-          total_exits: data.total_exits,
-          current_visitors: data.current_visitors,
-          max_capacity: data.max_capacity,
-          occupancy_percentage: Number(data.occupancy_percentage),
-          crowd_status: data.crowd_status,
-          avg_entry_rate_per_min: Number(data.avg_entry_rate_per_min),
-          avg_exit_rate_per_min: Number(data.avg_exit_rate_per_min),
-          queue_length: data.queue_length,
-          estimated_wait_time_minutes: data.estimated_wait_time_minutes,
-          crowd_trend: data.crowd_trend,
-          data_source: data.data_source,
-          is_simulated: data.is_simulated,
-          last_telemetry_at: data.last_telemetry_at || data.recorded_at,
-          thresholds: {
-            low: config.threshold_low,
-            moderate: config.threshold_moderate,
-            high: config.threshold_high,
-          },
-        };
+        snapshot = mapSnapshotRow(data, dest, config);
       }
     }
   } catch (err) {
     // Use in-memory snapshot
   }
 
-  if (!snapshot) {
-    snapshot = state.snapshots.get(dest.slug)!;
-  }
-
-  // Calculate Short-Term Predictions (15m, 30m, 60m)
-  const predictions = generateShortTermPredictions(
-    snapshot.current_visitors,
-    snapshot.max_capacity,
-    snapshot.avg_entry_rate_per_min,
-    snapshot.avg_exit_rate_per_min,
-    config
-  );
-
-  // Generate realistic historical hourly variation curves (06:00 to 18:00)
-  const hourlyTrends = generateHistoricalHourlyTelemetry(dest, config, snapshot.current_visitors);
-
-  // Get recent access logs for this monument
-  const recentScans = state.scans.filter((s) => s.destination_id === dest.id).slice(0, 8);
-
-  return {
-    destination: dest,
-    config,
-    snapshot,
-    predictions,
-    hourlyTrends,
-    recentScans,
-  };
+  return buildMonumentTelemetry(dest, snapshot);
 }
 
 export async function getAllMonumentsCrowdTelemetry(): Promise<MonumentCrowdTelemetry[]> {
-  const list: MonumentCrowdTelemetry[] = [];
-  for (const d of INITIAL_DESTINATIONS) {
-    const telemetry = await getMonumentCrowdTelemetry(d.id);
-    if (telemetry) list.push(telemetry);
+  const cached = globalThis.__CROWD_TELEMETRY_CACHE__;
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.data;
   }
+
+  const latestSnapshotsByDestId = new Map<string, CrowdLiveSnapshot>();
+
+  // Batch fetch all monuments' latest snapshots in a single Supabase query instead of N sequential queries
+  try {
+    const supabase = await createServerSupabaseClient();
+    if (supabase) {
+      const destIds = INITIAL_DESTINATIONS.map((d) => d.id);
+      const { data } = await supabase
+        .from("crowd_live_snapshots")
+        .select("*")
+        .in("destination_id", destIds)
+        .order("recorded_at", { ascending: false })
+        .limit(destIds.length * 3);
+
+      if (data && data.length > 0) {
+        for (const row of data) {
+          if (!latestSnapshotsByDestId.has(row.destination_id)) {
+            const dest = INITIAL_DESTINATIONS.find((d) => d.id === row.destination_id);
+            if (dest) {
+              const config = getDestinationCrowdConfig(dest.id);
+              latestSnapshotsByDestId.set(
+                row.destination_id,
+                mapSnapshotRow(row, dest, config)
+              );
+            }
+          }
+        }
+      }
+    }
+  } catch (err) {
+    // Fall back to in-memory snapshots
+  }
+
+  const list = INITIAL_DESTINATIONS.map((dest) =>
+    buildMonumentTelemetry(dest, latestSnapshotsByDestId.get(dest.id))
+  );
+
+  globalThis.__CROWD_TELEMETRY_CACHE__ = {
+    data: list,
+    expiresAt: Date.now() + CROWD_CACHE_TTL_MS,
+  };
+
   return list;
 }
 

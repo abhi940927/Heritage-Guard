@@ -86,9 +86,11 @@ export default async function DestinationDetailPage({
     notFound();
   }
 
-  const timeSlots = await getDestinationTimeSlots(destination.id);
-  const ticketCategories = await getDestinationTicketCategories(destination.id);
-  const crowdSummary = await getCrowdSummaryBySlug(slug);
+  const [timeSlots, ticketCategories, crowdSummary] = await Promise.all([
+    getDestinationTimeSlots(destination.id),
+    getDestinationTicketCategories(destination.id),
+    getCrowdSummaryBySlug(slug),
+  ]);
 
   const attractionSchema = generateTouristAttractionSchema(destination);
   const breadcrumbSchema = generateBreadcrumbSchema([

@@ -40,8 +40,10 @@ export const Navbar: React.FC = () => {
   const [currentUser, setCurrentUser] = useState<UserSessionInfo | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const hasFetchedSession = useRef(false);
+  const prevPathname = useRef(pathname);
 
-  // Fetch active user session
+  // Fetch active user session once on mount and only refresh when leaving auth/dashboard routes
   const checkUserSession = async () => {
     try {
       const res = await fetch("/api/auth/me", { cache: "no-store" });
@@ -59,7 +61,17 @@ export const Navbar: React.FC = () => {
   };
 
   useEffect(() => {
-    checkUserSession();
+    const cameFromAuthFlow =
+      prevPathname.current.startsWith("/login") ||
+      prevPathname.current.startsWith("/register") ||
+      prevPathname.current.startsWith("/auth") ||
+      prevPathname.current.startsWith("/dashboard");
+    prevPathname.current = pathname;
+
+    if (!hasFetchedSession.current || cameFromAuthFlow) {
+      hasFetchedSession.current = true;
+      checkUserSession();
+    }
   }, [pathname]);
 
   const handleLogout = async () => {

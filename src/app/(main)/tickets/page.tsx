@@ -4,7 +4,6 @@ import {
   getDestinations,
   getDestinationTimeSlots,
   getDestinationTicketCategories,
-  getDestinationBySlug,
 } from "@/services/destinationQueries";
 import { getCurrentActiveUser } from "@/services/authService";
 import { TicketBookingForm } from "@/components/booking/TicketBookingForm";
@@ -30,22 +29,21 @@ interface TicketsPageProps {
 }
 
 export default async function TicketsPage({ searchParams }: TicketsPageProps) {
-  const resolvedParams = await searchParams;
+  const [resolvedParams, destinations, currentUser] = await Promise.all([
+    searchParams,
+    getDestinations(),
+    getCurrentActiveUser(),
+  ]);
   const initialSlug = resolvedParams.destination || "taj-mahal";
-
-  const destinations = await getDestinations();
   const selectedDest =
-    (await getDestinationBySlug(initialSlug)) || destinations[0];
+    destinations.find((d) => d.slug === initialSlug) || destinations[0];
 
-  const timeSlots = selectedDest
-    ? await getDestinationTimeSlots(selectedDest.id)
-    : [];
-
-  const ticketCategories = selectedDest
-    ? await getDestinationTicketCategories(selectedDest.id)
-    : [];
-
-  const currentUser = await getCurrentActiveUser();
+  const [timeSlots, ticketCategories] = selectedDest
+    ? await Promise.all([
+        getDestinationTimeSlots(selectedDest.id),
+        getDestinationTicketCategories(selectedDest.id),
+      ])
+    : [[], []];
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">

@@ -5,6 +5,44 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 // In-memory runtime state for mutations when Supabase live DB is not yet connected
 let localDestinations: Destination[] = [...INITIAL_DESTINATIONS];
 
+const DESTINATIONS_CACHE_TTL_MS = 30_000;
+
+declare global {
+  var __DESTINATIONS_CACHE__:
+    | { data: Destination[]; expiresAt: number }
+    | undefined;
+}
+
+export function invalidateDestinationsCache() {
+  globalThis.__DESTINATIONS_CACHE__ = undefined;
+}
+
+async function fetchAllDestinationsBase(): Promise<Destination[]> {
+  const cached = globalThis.__DESTINATIONS_CACHE__;
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.data;
+  }
+
+  try {
+    const supabase = await createServerSupabaseClient();
+    if (supabase) {
+      const { data, error } = await supabase.from("destinations").select("*");
+      if (!error && data && data.length > 0) {
+        const results = data as Destination[];
+        globalThis.__DESTINATIONS_CACHE__ = {
+          data: results,
+          expiresAt: Date.now() + DESTINATIONS_CACHE_TTL_MS,
+        };
+        return results;
+      }
+    }
+  } catch (err) {
+    console.warn("Supabase query error, falling back to repository data:", err);
+  }
+
+  return localDestinations;
+}
+
 export interface DestinationFilterParams {
   search?: string;
   state?: string;
@@ -15,38 +53,7 @@ export interface DestinationFilterParams {
 export async function getDestinations(
   filters: DestinationFilterParams = {}
 ): Promise<Destination[]> {
-  try {
-    const supabase = await createServerSupabaseClient();
-    if (supabase) {
-      let query = supabase.from("destinations").select("*");
-
-      if (filters.state && filters.state !== "All") {
-        query = query.eq("state", filters.state);
-      }
-      if (filters.category && filters.category !== "All") {
-        query = query.eq("category", filters.category);
-      }
-      if (filters.search) {
-        query = query.or(
-          `name.ilike.%${filters.search}%,location.ilike.%${filters.search}%,state.ilike.%${filters.search}%`
-        );
-      }
-
-      const { data, error } = await query;
-      if (!error && data && data.length > 0) {
-        let results = data as Destination[];
-        if (filters.sort) {
-          results = sortDestinations(results, filters.sort);
-        }
-        return results;
-      }
-    }
-  } catch (err) {
-    console.warn("Supabase query error, falling back to repository data:", err);
-  }
-
-  // Graceful fallback logic
-  let results = [...localDestinations];
+  let results = [...(await fetchAllDestinationsBase())];
 
   if (filters.state && filters.state !== "All") {
     results = results.filter((d) => d.state.toLowerCase() === filters.state!.toLowerCase());
@@ -101,6 +108,12 @@ export async function getFeaturedDestinations(): Promise<Destination[]> {
 }
 
 export async function getDestinationBySlug(slug: string): Promise<Destination | null> {
+  const cached = globalThis.__DESTINATIONS_CACHE__;
+  if (cached && cached.expiresAt > Date.now()) {
+    const hit = cached.data.find((d) => d.slug === slug);
+    if (hit) return hit;
+  }
+
   try {
     const supabase = await createServerSupabaseClient();
     if (supabase) {
@@ -234,6 +247,7 @@ export async function getDestinationTicketCategories(
 export async function updateDestination(
   updatedData: Partial<Destination> & { id: string }
 ): Promise<Destination> {
+  invalidateDestinationsCache();
   try {
     const supabase = await createServerSupabaseClient();
     if (supabase) {
@@ -262,6 +276,7 @@ export async function updateDestination(
 export async function createDestination(
   newDest: Omit<Destination, "id">
 ): Promise<Destination> {
+  invalidateDestinationsCache();
   const created: Destination = {
     ...newDest,
     id: `custom-${Date.now()}`,
@@ -290,6 +305,7 @@ export async function createDestination(
 }
 
 export async function deleteDestination(id: string): Promise<boolean> {
+  invalidateDestinationsCache();
   try {
     const supabase = await createServerSupabaseClient();
     if (supabase) {
