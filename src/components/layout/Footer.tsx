@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { Landmark, Shield, Phone } from "lucide-react";
+import { Shield, Phone } from "lucide-react";
 
 export const Footer: React.FC = () => {
   return (
@@ -10,8 +10,12 @@ export const Footer: React.FC = () => {
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           {/* Brand */}
           <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-amber-600 to-amber-500 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
-              <Landmark className="w-4 h-4" />
+            <div className="w-9 h-9 rounded-xl overflow-hidden border border-amber-500/30 bg-[#FAF8F5] shadow-md group-hover:scale-105 transition-transform shrink-0">
+              <img
+                src="/images/heritage-guard-icon.jpg"
+                alt="Heritage Guard Logo"
+                className="w-full h-full object-cover"
+              />
             </div>
             <span className="font-serif font-bold text-base text-white group-hover:text-amber-300 transition-colors">
               Heritage Guard

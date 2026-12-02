@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { Landmark, Compass, ShieldCheck } from "lucide-react";
+import { Compass, ShieldCheck } from "lucide-react";
 
 export default function AuthLayout({
   children,
@@ -20,8 +20,12 @@ export default function AuthLayout({
           href="/"
           className="inline-flex items-center gap-3 group focus:outline-none"
         >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-600 to-amber-500 flex items-center justify-center text-white shadow-md shadow-amber-600/25 group-hover:scale-105 transition-transform">
-            <Landmark className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xl overflow-hidden border border-amber-500/30 bg-[#FAF8F5] shadow-md shadow-amber-900/10 group-hover:scale-105 transition-transform shrink-0">
+            <img
+              src="/images/heritage-guard-icon.jpg"
+              alt="Heritage Guard Logo"
+              className="w-full h-full object-cover"
+            />
           </div>
           <div>
             <span className="font-serif font-bold text-xl text-slate-900 group-hover:text-amber-800 transition-colors block leading-tight">

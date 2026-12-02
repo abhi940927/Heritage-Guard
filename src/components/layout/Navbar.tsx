@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import {
-  Landmark,
   Menu,
   X,
   Ticket,
@@ -137,8 +136,12 @@ export const Navbar: React.FC = () => {
             href="/"
             className="flex items-center gap-3.5 group focus:outline-none shrink-0"
           >
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-amber-600 to-amber-500 flex items-center justify-center text-white shadow-md shadow-amber-600/25 group-hover:scale-105 transition-transform">
-              <Landmark className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-2xl overflow-hidden border border-amber-500/30 bg-[#FAF8F5] shadow-md shadow-amber-900/10 group-hover:scale-105 transition-transform shrink-0">
+              <img
+                src="/images/heritage-guard-icon.jpg"
+                alt="Heritage Guard Logo"
+                className="w-full h-full object-cover"
+              />
             </div>
             <div>
               <span className="font-serif font-bold text-xl tracking-tight text-slate-900 group-hover:text-amber-800 transition-colors block leading-tight">
