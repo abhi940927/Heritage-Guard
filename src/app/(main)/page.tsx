@@ -6,6 +6,9 @@ import { getAllCrowdSummaries } from "@/services/crowdQueries";
 import { DestinationCard } from "@/components/destinations/DestinationCard";
 import { LiveCrowdOverviewSection } from "@/components/crowd/LiveCrowdOverviewSection";
 import { ConservationImpactSection } from "@/components/sections/ConservationImpactSection";
+import { HowItWorksStepper } from "@/components/sections/HowItWorksStepper";
+import { VisitorVoicesMarquee } from "@/components/sections/VisitorVoicesMarquee";
+import { VisitorFaqSection } from "@/components/sections/VisitorFaqSection";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { generateWebsiteSchema, generateOrganizationSchema } from "@/lib/utils/seoMetadata";
 import {
@@ -199,165 +202,16 @@ export default async function HomePage() {
       </section>
 
       {/* 4. HOW THE PLATFORM WORKS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="text-center max-w-2xl mx-auto space-y-3">
-          <span className="text-xs font-bold uppercase tracking-wider text-amber-700 block">
-            Seamless Tourism Journey
-          </span>
-          <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900">
-            How Heritage Guard Works
-          </h2>
-          <p className="text-sm text-slate-600 leading-relaxed">
-            Four simple steps to transform your historical visits from stressful overcrowded queues into serene cultural discoveries.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[
-            {
-              step: "01",
-              title: "Discover & Learn",
-              desc: "Explore verified architectural history, monument timings, and official visitor guidelines.",
-              icon: Compass,
-            },
-            {
-              step: "02",
-              title: "Check Crowd Status",
-              desc: "Inspect live and forecasted visitor densities to discover peaceful visiting hours.",
-              icon: Activity,
-            },
-            {
-              step: "03",
-              title: "Reserve Time Slot",
-              desc: "Choose a capacity-governed visiting slot with transparent government-approved tariffs.",
-              icon: CalendarCheck,
-            },
-            {
-              step: "04",
-              title: "Fast-Track Entry",
-              desc: "Present your digital verification pass at turnstiles for instant admission without ticket lines.",
-              icon: Ticket,
-            },
-          ].map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <GlassCard key={idx} hoverEffect className="space-y-4 relative">
-                <span className="font-serif font-bold text-4xl text-amber-200/80 block">
-                  {item.step}
-                </span>
-                <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
-                  <Icon className="w-5 h-5" />
-                </div>
-                <h3 className="font-serif font-bold text-lg text-slate-900">
-                  {item.title}
-                </h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  {item.desc}
-                </p>
-              </GlassCard>
-            );
-          })}
-        </div>
-      </section>
+      <HowItWorksStepper />
 
       {/* 5. BENEFITS OF SMART TOURISM */}
       <ConservationImpactSection />
 
       {/* 6. VISITOR TESTIMONIALS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-amber-700 block">
-            Traveler Voices
-          </span>
-          <h2 className="font-serif text-3xl font-bold text-slate-900">
-            What Visitors Say
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {[
-            {
-              quote:
-                "Using Heritage Guard, we booked the 06:00 AM sunrise slot for the Taj Mahal. The crowd prediction said 25% occupancy and it was exactly that: calm, misty, and breathtaking without waiting in line.",
-              name: "Siddharth & Meera Roy",
-              location: "Bengaluru, India",
-            },
-            {
-              quote:
-                "As an architectural historian, visiting Ellora Caves without the midday tour bus surge was magical. The platform's recommended visiting hours saved us hours of queue time.",
-              name: "Elena Rostova",
-              location: "Prague, Czech Republic",
-            },
-            {
-              quote:
-                "Booking our family slots for Amer Fort with the digital pass was straightforward. The instant confirmation and guidelines were clear and reassuring for our senior parents.",
-              name: "Harishankar Joshi",
-              location: "Ahmedabad, India",
-            },
-          ].map((t, idx) => (
-            <GlassCard key={idx} className="p-6 space-y-4 flex flex-col justify-between">
-              <div className="space-y-3">
-                <Quote className="w-6 h-6 text-amber-500/60" />
-                <p className="text-xs text-slate-700 leading-relaxed italic">
-                  &ldquo;{t.quote}&rdquo;
-                </p>
-              </div>
-              <div className="pt-3 border-t border-slate-100">
-                <span className="font-serif font-bold text-slate-900 text-sm block">
-                  {t.name}
-                </span>
-                <span className="text-[11px] text-slate-500 block">
-                  {t.location}
-                </span>
-              </div>
-            </GlassCard>
-          ))}
-        </div>
-      </section>
+      <VisitorVoicesMarquee />
 
       {/* 7. FREQUENTLY ASKED QUESTIONS */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-700">
-            <HelpCircle className="w-4 h-4" />
-            <span>Got Questions?</span>
-          </div>
-          <h2 className="font-serif text-3xl font-bold text-slate-900">
-            Frequently Asked Questions
-          </h2>
-        </div>
-
-        <div className="space-y-4">
-          {[
-            {
-              q: "How does the crowd prediction model work?",
-              a: "Our system combines historical hourly gate statistics, seasonal tourism trends, and real-time turnstile telemetry to forecast visitor density in 2-hour increments.",
-            },
-            {
-              q: "Can I enter outside my reserved visiting time slot?",
-              a: "To prevent bottleneck surges at security gates, visitors are granted entry within a 30-minute buffer window around their booked slot.",
-            },
-            {
-              q: "Is photography permitted at all heritage sites?",
-              a: "Still photography for non-commercial use is permitted at most sites. However, tripods and drones are strictly prohibited, and camera flash is forbidden inside Ajanta Caves to prevent pigment damage.",
-            },
-            {
-              q: "What identification documents do I need to carry?",
-              a: "Indian citizens must present a valid government photo ID (Aadhaar, Passport, Voter ID, or Driving License). Foreign nationals must present their original passport.",
-            },
-          ].map((faq, idx) => (
-            <GlassCard key={idx} className="p-5 space-y-2">
-              <h3 className="font-serif font-bold text-base text-slate-900 flex items-start gap-2">
-                <span className="text-amber-700">Q.</span>
-                <span>{faq.q}</span>
-              </h3>
-              <p className="text-xs text-slate-600 pl-6 leading-relaxed">
-                {faq.a}
-              </p>
-            </GlassCard>
-          ))}
-        </div>
-      </section>
+      <VisitorFaqSection />
 
       {/* 8. CALL TO ACTION BANNER */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
