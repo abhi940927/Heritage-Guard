@@ -3,25 +3,20 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { DestinationCrowdSummary } from "@/services/crowdQueries";
-import { CrowdStatusBadge } from "./CrowdStatusBadge";
 import { PredictionForecastWidget } from "./PredictionForecastWidget";
 import { CrowdChart } from "./CrowdChart";
 import { TurnstileScannerModal } from "./TurnstileScannerModal";
-import { GlassCard } from "@/components/ui/GlassCard";
 import {
-  Users,
-  Clock,
   TrendingUp,
   TrendingDown,
   Minus,
   QrCode,
-  ShieldCheck,
   ChevronDown,
   ChevronUp,
   Activity,
   ArrowUpRight,
   ArrowDownRight,
-  Info,
+  ArrowRight,
 } from "lucide-react";
 
 interface LiveTelemetryCardProps {
@@ -29,34 +24,62 @@ interface LiveTelemetryCardProps {
   onRefreshNeeded?: () => void;
 }
 
+const STATUS_META = {
+  Low: {
+    dot: "bg-emerald-600",
+    text: "text-emerald-700",
+    bar: "bg-emerald-600",
+    label: "Low Crowd",
+  },
+  Moderate: {
+    dot: "bg-amber-600",
+    text: "text-amber-700",
+    bar: "bg-amber-500",
+    label: "Moderate",
+  },
+  High: {
+    dot: "bg-orange-600",
+    text: "text-orange-700",
+    bar: "bg-orange-500",
+    label: "High Crowd",
+  },
+  "Very High": {
+    dot: "bg-red-600",
+    text: "text-red-700",
+    bar: "bg-red-600",
+    label: "Very High",
+  },
+} as const;
+
 export const LiveTelemetryCard: React.FC<LiveTelemetryCardProps> = ({
   summary,
   onRefreshNeeded,
 }) => {
-  const [showPredictions, setShowPredictions] = useState(true);
   const [showHourlyChart, setShowHourlyChart] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
 
-  const getTrendBadge = (trend: "rising" | "stable" | "falling") => {
+  const statusMeta =
+    STATUS_META[summary.currentCrowdLevel] || STATUS_META.Moderate;
+
+  const getTrendInline = (trend: "rising" | "stable" | "falling") => {
     switch (trend) {
       case "rising":
         return (
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-orange-700">
             <TrendingUp className="w-3.5 h-3.5" />
             <span>Rising Flow</span>
           </span>
         );
       case "falling":
         return (
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
             <TrendingDown className="w-3.5 h-3.5" />
             <span>Falling Flow</span>
           </span>
         );
-      case "stable":
       default:
         return (
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-[#64748B]">
             <Minus className="w-3.5 h-3.5" />
             <span>Stable Flow</span>
           </span>
@@ -64,110 +87,137 @@ export const LiveTelemetryCard: React.FC<LiveTelemetryCardProps> = ({
     }
   };
 
-  const formattedTime = new Date(summary.lastTelemetryAt || Date.now()).toLocaleTimeString("en-IN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: true,
-  });
+  const formattedTime = summary.lastTelemetryAt
+    ? new Date(summary.lastTelemetryAt).toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true,
+      })
+    : "Live";
+
+  const occupancyPct = Math.max(
+    0,
+    Math.min(100, Math.round(summary.currentCrowdPercentage))
+  );
+  const filledSegments = Math.max(1, Math.round(occupancyPct / 5)); // 20 segments
 
   return (
-    <GlassCard className="p-6 space-y-6 border-slate-200/80 shadow-md">
-      {/* Top Banner: Name, Badges, Navigation Actions */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/70 pb-5">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h3 className="font-serif font-bold text-2xl text-slate-900 tracking-tight">
+    <article className="bg-white border border-[#E5E7EB] hover:border-[#CBD5E1] rounded-xl p-5 sm:p-6 space-y-5 shadow-2xs transition-colors">
+      {/* Top Banner: Monument Title, Restrained Status, Actions */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#F1F5F9] pb-4">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href={`/destinations/${summary.slug}`}
+              className="font-serif font-semibold text-xl sm:text-2xl text-[#111827] hover:text-[#C58A24] transition-colors tracking-tight"
+            >
               {summary.name}
-            </h3>
-            <CrowdStatusBadge
-              level={summary.currentCrowdLevel}
-              percentage={summary.currentCrowdPercentage}
-              size="md"
-            />
-            {getTrendBadge(summary.crowdTrend)}
-            <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 rounded">
-              DEMO DATA
+            </Link>
+
+            <span
+              className={`inline-flex items-center gap-1.5 text-xs font-semibold ${statusMeta.text}`}
+            >
+              <span className={`w-2 h-2 rounded-full ${statusMeta.dot}`} />
+              {statusMeta.label} ({summary.currentCrowdPercentage}%)
+            </span>
+
+            <span className="text-[#E5E7EB]" aria-hidden="true">
+              |
+            </span>
+
+            {getTrendInline(summary.crowdTrend)}
+
+            <span className="text-[10px] uppercase font-semibold tracking-wider px-2 py-0.5 bg-[#FAF8F5] text-[#64748B] border border-[#E5E7EB] rounded">
+              Simulated
             </span>
           </div>
-          <p className="text-xs text-slate-500">
-            {summary.location} • Monitored under {summary.officialConservationSource}
+
+          <p className="text-xs text-[#64748B]">
+            {summary.location} · {summary.officialConservationSource}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
           <button
+            type="button"
             onClick={() => setIsScannerOpen(true)}
-            className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors shadow-xs flex items-center gap-1.5"
+            className="px-3 py-2 rounded-lg text-xs font-semibold text-[#111827] bg-[#FAF8F5] hover:bg-[#F8F5EE] border border-[#E5E7EB] hover:border-[#C58A24]/45 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <QrCode className="w-3.5 h-3.5" />
+            <QrCode className="w-3.5 h-3.5 text-[#C58A24]" />
             <span>Test Turnstile Scan</span>
           </button>
+
           <Link
             href={`/destinations/${summary.slug}`}
-            className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-800 hover:bg-slate-50 transition-colors"
+            className="px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-[#E5E7EB] text-[#475569] hover:text-[#111827] hover:bg-[#FAF8F5] transition-colors"
           >
             Guide
           </Link>
+
           <Link
             href={`/tickets?destination=${summary.slug}`}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-slate-900 hover:bg-amber-700 transition-colors shadow-xs"
+            className="group px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-[#111827] hover:bg-[#1E293B] transition-colors inline-flex items-center gap-1.5"
           >
-            Reserve Slot
+            <span>Reserve Slot</span>
+            <ArrowRight className="w-3.5 h-3.5 text-[#E5B55C] group-hover:translate-x-0.5 transition-transform" />
           </Link>
         </div>
       </div>
 
-      {/* Primary Mathematical Telemetry Metrics Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
-        {/* Metric 1: Current Visitors */}
-        <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
-          <span className="text-[11px] text-slate-500 block">Current Visitors</span>
-          <span className="text-xl sm:text-2xl font-serif font-bold text-slate-900">
+      {/* Unified 6-Column Telemetry Strip */}
+      <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 bg-[#FAF8F5] border border-[#E5E7EB] rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB]">
+        <div className="p-3.5">
+          <dt className="text-[11px] text-[#64748B] font-medium">
+            Current Visitors
+          </dt>
+          <dd className="text-lg sm:text-xl font-serif font-semibold text-[#111827] tabular-nums mt-0.5">
             {summary.currentVisitors.toLocaleString()}
-          </span>
-          <span className="text-[10px] text-slate-400 block mt-0.5">
-            Inside site perimeter
-          </span>
+          </dd>
+          <dd className="text-[10px] text-[#64748B] mt-0.5">Inside perimeter</dd>
         </div>
 
-        {/* Metric 2: Approved Capacity */}
-        <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
-          <span className="text-[11px] text-slate-500 block">Max Approved Capacity</span>
-          <span className="text-xl sm:text-2xl font-serif font-bold text-slate-900">
+        <div className="p-3.5">
+          <dt className="text-[11px] text-[#64748B] font-medium">
+            Approved Capacity
+          </dt>
+          <dd className="text-lg sm:text-xl font-serif font-semibold text-[#111827] tabular-nums mt-0.5">
             {summary.maxCapacity.toLocaleString()}
-          </span>
-          <span className="text-[10px] text-slate-400 block mt-0.5">
+          </dd>
+          <dd className="text-[10px] text-[#64748B] mt-0.5">
             Conservation limit
-          </span>
+          </dd>
         </div>
 
-        {/* Metric 3: Occupancy */}
-        <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
-          <span className="text-[11px] text-slate-500 block">Occupancy Rate</span>
-          <span className="text-xl sm:text-2xl font-serif font-bold text-slate-900">
+        <div className="p-3.5">
+          <dt className="text-[11px] text-[#64748B] font-medium">
+            Occupancy Rate
+          </dt>
+          <dd className="text-lg sm:text-xl font-serif font-semibold text-[#111827] tabular-nums mt-0.5">
             {summary.currentCrowdPercentage}%
-          </span>
-          <span className="text-[10px] text-slate-400 block mt-0.5">
-            Threshold: {summary.thresholds.moderate}% Mod / {summary.thresholds.high}% High
-          </span>
+          </dd>
+          <dd className="text-[10px] text-[#64748B] mt-0.5">
+            {summary.thresholds.moderate}% Mod / {summary.thresholds.high}% High
+          </dd>
         </div>
 
-        {/* Metric 4: Queue Waiting Time */}
-        <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
-          <span className="text-[11px] text-slate-500 block">Entrance Queue Wait</span>
-          <span className="text-xl sm:text-2xl font-serif font-bold text-amber-700">
+        <div className="p-3.5">
+          <dt className="text-[11px] text-[#64748B] font-medium">
+            Queue Wait Time
+          </dt>
+          <dd className="text-lg sm:text-xl font-serif font-semibold text-[#9A5D14] tabular-nums mt-0.5">
             {summary.waitTimeMinutes} mins
-          </span>
-          <span className="text-[10px] text-slate-400 block mt-0.5">
+          </dd>
+          <dd className="text-[10px] text-[#64748B] mt-0.5">
             Queue: {summary.queueLength} persons
-          </span>
+          </dd>
         </div>
 
-        {/* Metric 5: Flow In/Out */}
-        <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
-          <span className="text-[11px] text-slate-500 block">Gate Flow Rates</span>
-          <div className="text-xs font-semibold text-slate-800 space-y-0.5 mt-1">
+        <div className="p-3.5">
+          <dt className="text-[11px] text-[#64748B] font-medium">
+            Gate Flow Rates
+          </dt>
+          <dd className="text-xs font-semibold space-y-0.5 mt-1 tabular-nums">
             <span className="flex items-center gap-1 text-emerald-700">
               <ArrowUpRight className="w-3.5 h-3.5" />
               {summary.avgEntryRatePerMin} in/min
@@ -176,53 +226,62 @@ export const LiveTelemetryCard: React.FC<LiveTelemetryCardProps> = ({
               <ArrowDownRight className="w-3.5 h-3.5" />
               {summary.avgExitRatePerMin} out/min
             </span>
-          </div>
+          </dd>
         </div>
 
-        {/* Metric 6: Telemetry Timestamp */}
-        <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
-          <span className="text-[11px] text-slate-500 block">Last Telemetry Sync</span>
-          <span className="text-sm font-mono font-bold text-slate-900 block mt-1">
+        <div className="p-3.5">
+          <dt className="text-[11px] text-[#64748B] font-medium">
+            Last Sync
+          </dt>
+          <dd className="text-xs font-mono font-semibold text-[#111827] mt-1">
             {formattedTime}
-          </span>
-          <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1 mt-0.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Live Telemetry Stream
-          </span>
+          </dd>
+          <dd className="text-[10px] text-emerald-700 font-medium flex items-center gap-1 mt-0.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+            Active Stream
+          </dd>
         </div>
-      </div>
+      </dl>
 
-      {/* Visual Capacity Gauge with Threshold Ticks */}
-      <div className="space-y-1.5 p-4 rounded-xl bg-slate-50/50 border border-slate-200/60">
-        <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-          <span>Monument Carrying Capacity Gauge</span>
-          <span>
-            {summary.currentVisitors.toLocaleString()} / {summary.maxCapacity.toLocaleString()} visitors ({summary.currentCrowdPercentage}%)
+      {/* Precision 20-Segment Carrying Capacity Meter */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between text-xs text-[#475569]">
+          <span className="font-medium">Carrying Capacity Meter</span>
+          <span className="font-medium text-[#111827] tabular-nums">
+            {summary.currentVisitors.toLocaleString()} /{" "}
+            {summary.maxCapacity.toLocaleString()} visitors ({occupancyPct}%)
           </span>
         </div>
-        <div className="relative w-full bg-slate-200 rounded-full h-3 overflow-hidden">
-          <div
-            className={`h-full rounded-full transition-all duration-700 ${
-              summary.currentCrowdPercentage >= summary.thresholds.high
-                ? "bg-gradient-to-r from-orange-500 to-rose-600"
-                : summary.currentCrowdPercentage >= summary.thresholds.moderate
-                ? "bg-gradient-to-r from-amber-500 to-orange-500"
-                : "bg-gradient-to-r from-emerald-500 to-teal-500"
-            }`}
-            style={{ width: `${Math.min(100, summary.currentCrowdPercentage)}%` }}
-          />
+
+        <div
+          className="grid grid-cols-20 gap-1"
+          role="progressbar"
+          aria-valuenow={occupancyPct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`${summary.name} carrying capacity ${occupancyPct}%`}
+        >
+          {Array.from({ length: 20 }).map((_, idx) => (
+            <span
+              key={idx}
+              className={`h-2 rounded-[2px] transition-colors ${
+                idx < filledSegments ? statusMeta.bar : "bg-[#E5E7EB]"
+              }`}
+            />
+          ))}
         </div>
-        <div className="flex justify-between text-[10px] font-mono text-slate-400 pt-0.5">
+
+        <div className="flex justify-between text-[10px] font-mono text-[#64748B]">
           <span>0%</span>
-          <span>Low Threshold: {summary.thresholds.low}%</span>
-          <span>Moderate Threshold: {summary.thresholds.moderate}%</span>
+          <span>Low: &le;{summary.thresholds.low}%</span>
+          <span>Moderate: {summary.thresholds.moderate}%</span>
           <span>High Alert: {summary.thresholds.high}%</span>
-          <span>100% Max</span>
+          <span>100%</span>
         </div>
       </div>
 
-      {/* Short-Term Arrival & Density Predictions Widget */}
-      <div className="p-4 rounded-xl bg-amber-50/30 border border-amber-200/60">
+      {/* Short-Term Arrival & Density Predictions */}
+      <div className="p-4 rounded-lg bg-[#FAF8F5] border border-[#E5E7EB]">
         <PredictionForecastWidget
           predictions={summary.predictions}
           config={{
@@ -234,25 +293,29 @@ export const LiveTelemetryCard: React.FC<LiveTelemetryCardProps> = ({
         />
       </div>
 
-      {/* Accordion / Toggle for Detailed Diurnal Flow Variation Chart */}
-      <div className="pt-1 border-t border-slate-200/70">
+      {/* Expandable Hourly Diurnal Flow Curves */}
+      <div className="pt-1 border-t border-[#F1F5F9]">
         <button
+          type="button"
           onClick={() => setShowHourlyChart(!showHourlyChart)}
-          className="w-full flex items-center justify-between text-xs font-semibold text-slate-700 hover:text-amber-800 transition-colors py-2"
+          aria-expanded={showHourlyChart}
+          className="w-full flex items-center justify-between text-xs font-semibold text-[#475569] hover:text-[#111827] transition-colors py-1.5 cursor-pointer"
         >
           <span className="flex items-center gap-1.5">
-            <Activity className="w-3.5 h-3.5 text-amber-600" />
-            <span>{showHourlyChart ? "Hide" : "View"} Hourly Historical Flow Curves (06:00 AM - 07:30 PM)</span>
+            <Activity className="w-3.5 h-3.5 text-[#C58A24]" />
+            <span>
+              {showHourlyChart ? "Hide" : "View"} Hourly Historical Flow Curves (06:00 AM – 07:30 PM)
+            </span>
           </span>
           {showHourlyChart ? (
-            <ChevronUp className="w-4 h-4 text-slate-400" />
+            <ChevronUp className="w-4 h-4 text-[#64748B]" />
           ) : (
-            <ChevronDown className="w-4 h-4 text-slate-400" />
+            <ChevronDown className="w-4 h-4 text-[#64748B]" />
           )}
         </button>
 
         {showHourlyChart && (
-          <div className="pt-4 animate-in fade-in">
+          <div className="pt-4">
             <CrowdChart
               hourlyTrends={summary.hourlyTrends}
               destinationName={summary.name}
@@ -274,6 +337,6 @@ export const LiveTelemetryCard: React.FC<LiveTelemetryCardProps> = ({
           if (onRefreshNeeded) onRefreshNeeded();
         }}
       />
-    </GlassCard>
+    </article>
   );
 };

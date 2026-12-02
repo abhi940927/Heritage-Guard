@@ -28,7 +28,13 @@ async function fetchAllDestinationsBase(): Promise<Destination[]> {
     if (supabase) {
       const { data, error } = await supabase.from("destinations").select("*");
       if (!error && data && data.length > 0) {
-        const results = data as Destination[];
+        const dbResults = data as Destination[];
+        const existingSlugs = new Set(dbResults.map((d) => d.slug));
+        const missingSeeded = INITIAL_DESTINATIONS.filter(
+          (d) => !existingSlugs.has(d.slug)
+        );
+        const results = [...dbResults, ...missingSeeded];
+
         globalThis.__DESTINATIONS_CACHE__ = {
           data: results,
           expiresAt: Date.now() + DESTINATIONS_CACHE_TTL_MS,

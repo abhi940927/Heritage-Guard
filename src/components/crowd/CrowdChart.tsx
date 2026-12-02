@@ -68,11 +68,11 @@ export const CrowdChart: React.FC<CrowdChartProps> = ({
 
       {/* Hourly Bars Visualizer */}
       <div className="pt-6 pb-2">
-        <div className="h-44 flex items-end justify-between gap-2 sm:gap-4 px-2 border-b border-slate-200">
+        <div className="h-44 flex items-end justify-between gap-1 sm:gap-3 px-1 sm:px-2 border-b border-slate-200">
           {hourlyTrends.map((pt, idx) => (
             <div
               key={idx}
-              className="flex-1 flex flex-col items-center h-full justify-end group relative"
+              className="flex-1 min-w-0 flex flex-col items-center h-full justify-end group relative"
             >
               {/* Tooltip on hover */}
               <div className="absolute -top-10 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none bg-slate-900 text-white text-[10px] rounded px-2 py-1 whitespace-nowrap z-20 shadow-md">
@@ -81,13 +81,13 @@ export const CrowdChart: React.FC<CrowdChartProps> = ({
 
               {/* Bar */}
               <div
-                className={`w-full max-w-[36px] rounded-t-lg transition-all duration-300 ${getBarColor(
+                className={`w-full max-w-[36px] rounded-t-md sm:rounded-t-lg transition-all duration-300 ${getBarColor(
                   pt.expectedLevel
                 )}`}
                 style={{ height: `${Math.max(12, pt.percentage)}%` }}
               />
 
-              <span className="text-[10px] font-medium text-slate-600 mt-2 truncate max-w-full">
+              <span className="text-[9px] sm:text-[10px] font-medium text-slate-600 mt-2 truncate max-w-full">
                 {pt.hour.split(" ")[0]}
               </span>
             </div>

@@ -2,27 +2,16 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import { Destination, VisitingTimeSlot, TicketCategory, Booking } from "@/types";
-import { CrowdStatusBadge } from "@/components/crowd/CrowdStatusBadge";
-import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { formatCurrency, formatDate } from "@/lib/utils/formatters";
 import { cn } from "@/lib/utils/cn";
 import { BookingVoucherPass } from "./BookingVoucherPass";
 import {
-  Calendar,
   Clock,
-  User,
-  Users,
   ShieldCheck,
-  CheckCircle2,
-  Ticket,
   AlertCircle,
-  Building2,
-  Download,
-  Share2,
   CreditCard,
   Lock,
-  Sparkles,
   Zap,
 } from "lucide-react";
 
@@ -114,6 +103,7 @@ export const TicketBookingForm: React.FC<TicketBookingFormProps> = ({
   const [confirmedBooking, setConfirmedBooking] = useState<Booking | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<"demo" | "razorpay">("demo");
+  const [siteFilter, setSiteFilter] = useState<string>("");
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -473,6 +463,22 @@ export const TicketBookingForm: React.FC<TicketBookingFormProps> = ({
     }
   };
 
+  const filteredDestinations = useMemo(() => {
+    const q = siteFilter.trim().toLowerCase();
+    if (!q) return destinations;
+    return destinations.filter(
+      (d) =>
+        d.name.toLowerCase().includes(q) ||
+        d.state.toLowerCase().includes(q) ||
+        d.location.toLowerCase().includes(q)
+    );
+  }, [destinations, siteFilter]);
+
+  const activeSlotObj = useMemo(
+    () => availableSlots.find((s) => s.id === selectedSlotId) || availableSlots[0],
+    [availableSlots, selectedSlotId]
+  );
+
   // If booking is confirmed, show the voucher modal with real dynamic QR Code
   if (confirmedBooking) {
     return (
@@ -496,9 +502,9 @@ export const TicketBookingForm: React.FC<TicketBookingFormProps> = ({
   }
 
   return (
-    <form onSubmit={handleSubmitBooking} className="space-y-8">
+    <form onSubmit={handleSubmitBooking} className="space-y-6">
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center gap-2">
+        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm flex items-center gap-2.5">
           <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
           <span>{errorMessage}</span>
         </div>
@@ -506,22 +512,16 @@ export const TicketBookingForm: React.FC<TicketBookingFormProps> = ({
 
       {/* Authenticated Explorer Status Bar */}
       {activeUser && (
-        <div className="p-4 rounded-2xl bg-emerald-50/90 border border-emerald-300 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+        <div className="px-4 py-3 rounded-xl bg-white border border-[#E5E7EB] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-2xs">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-emerald-100 text-emerald-800">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-slate-900 text-sm">
-                  {activeUser.full_name}
-                </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
-                  Verified Explorer Account
-                </span>
-              </div>
-              <span className="text-[11px] text-slate-600">
-                Official passes and QR vouchers will be issued to: <strong>{activeUser.email}</strong>
+            <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0" />
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span className="font-semibold text-[#111827]">
+                {activeUser.full_name}
+              </span>
+              <span className="text-[#64748B]">({activeUser.email})</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Verified Explorer
               </span>
             </div>
           </div>
@@ -529,450 +529,531 @@ export const TicketBookingForm: React.FC<TicketBookingFormProps> = ({
           <button
             type="button"
             onClick={handleLogout}
-            className="text-slate-500 hover:text-slate-900 underline text-xs font-semibold self-end sm:self-auto"
+            className="text-[#64748B] hover:text-[#111827] underline text-xs font-medium self-end sm:self-auto cursor-pointer"
           >
-            Sign Out / Switch Account
+            Switch Account
           </button>
         </div>
       )}
 
-      {/* Step 1: Select Destination */}
-      <GlassCard className="space-y-4">
-        <div className="flex items-center gap-2 text-amber-800 text-sm font-semibold border-b border-slate-200/60 pb-3">
-          <Building2 className="w-4 h-4 text-amber-600" />
-          <span>1. Select Heritage Monument / Site</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-          {destinations.map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              onClick={() => setSelectedSlug(d.slug)}
-              className={`p-3.5 rounded-xl text-left border transition-all text-xs flex flex-col justify-between ${
-                selectedSlug === d.slug
-                  ? "bg-amber-100/70 border-amber-500 shadow-sm ring-2 ring-amber-500/20 text-slate-900"
-                  : "bg-white/60 border-slate-200 hover:border-amber-300 text-slate-700"
-              }`}
-            >
-              <div>
-                <span className="font-bold block text-sm line-clamp-1">
-                  {d.name}
+      {/* 2-Column Checkout Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        {/* Left Column (8 Cols): 4 Clean Checkout Steps */}
+        <div className="lg:col-span-8 space-y-6">
+          {/* Step 1: Select Heritage Monument */}
+          <section className="bg-white border border-[#E5E7EB] rounded-xl p-5 sm:p-6 space-y-4 shadow-2xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F1F5F9] pb-3.5">
+              <div className="flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-md bg-[#111827] text-[#E5B55C] flex items-center justify-center text-xs font-bold tabular-nums">
+                  1
                 </span>
-                <span className="text-slate-500 text-[11px] block mt-0.5">
-                  {d.state}
-                </span>
+                <h2 className="font-serif font-semibold text-lg text-[#111827]">
+                  Select Heritage Monument
+                </h2>
               </div>
-              <div className="mt-3 flex items-center justify-between">
-                <CrowdStatusBadge level={d.current_crowd_level} size="sm" showDot={false} />
-                <span className="font-semibold text-slate-900">
-                  {formatCurrency(d.base_ticket_price)}
-                </span>
-              </div>
-            </button>
-          ))}
-        </div>
-      </GlassCard>
 
-      {/* Step 2: Date & Visiting Slot */}
-      <GlassCard className="space-y-4">
-        <div className="flex items-center gap-2 text-amber-800 text-sm font-semibold border-b border-slate-200/60 pb-3">
-          <Calendar className="w-4 h-4 text-amber-600" />
-          <span>2. Select Visit Date & Crowd-Managed Time Slot</span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Scheduled Date
-            </label>
-            <input
-              type="date"
-              value={visitDate}
-              min={new Date().toISOString().split("T")[0]}
-              onChange={(e) => setVisitDate(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm bg-white/80 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/40 text-slate-900"
-              required
-            />
-            {selectedDestination?.closed_days?.length > 0 && (
-              <p className="text-[11px] text-amber-700 mt-1">
-                Notice: Closed weekly on {selectedDestination.closed_days.join(", ")}
-              </p>
-            )}
-          </div>
-
-          <div className="md:col-span-2">
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Available Entry Window (Capacity-Governed)
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {availableSlots.map((slot) => (
-                <button
-                  key={slot.id}
-                  type="button"
-                  onClick={() => setSelectedSlotId(slot.id)}
-                  className={`p-3 rounded-xl border text-left text-xs transition-all flex items-center justify-between ${
-                    selectedSlotId === slot.id
-                      ? "bg-amber-100/80 border-amber-500 shadow-sm ring-2 ring-amber-500/20 text-slate-900 font-semibold"
-                      : "bg-white/60 border-slate-200 hover:border-amber-300 text-slate-700"
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                    <span>{slot.label}</span>
-                  </div>
-                  <CrowdStatusBadge level={slot.expected_crowd_level} size="sm" showDot={false} />
-                </button>
-              ))}
+              <input
+                type="text"
+                value={siteFilter}
+                onChange={(e) => setSiteFilter(e.target.value)}
+                placeholder="Search 16 monuments..."
+                aria-label="Search heritage monuments"
+                className="w-full sm:w-56 px-3 py-1.5 text-xs rounded-lg border border-[#E5E7EB] bg-[#FAF8F5]/60 text-[#111827] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#C58A24]/25 focus:border-[#C58A24]"
+              />
             </div>
-          </div>
-        </div>
-      </GlassCard>
 
-      {/* Step 3: Visitors Details */}
-      <GlassCard className="space-y-5">
-        <div className="flex items-center justify-between border-b border-slate-200/60 pb-3">
-          <div className="flex items-center gap-2 text-amber-800 text-sm font-semibold">
-            <Users className="w-4 h-4 text-amber-600" />
-            <span>3. Visitor Credentials & Category</span>
-          </div>
-          <button
-            type="button"
-            onClick={addVisitor}
-            disabled={visitors.length >= 6}
-            className="text-xs font-semibold text-amber-700 hover:text-amber-800 disabled:opacity-40"
-          >
-            + Add Another Visitor (Max 6)
-          </button>
-        </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-[290px] overflow-y-auto pr-1">
+              {filteredDestinations.map((d) => {
+                const isSelected = selectedSlug === d.slug;
+                const dotColor =
+                  d.current_crowd_level === "Low"
+                    ? "bg-emerald-600 text-emerald-700"
+                    : d.current_crowd_level === "Moderate"
+                    ? "bg-amber-500 text-amber-700"
+                    : "bg-red-600 text-red-700";
+                const [dotBg, textCol] = dotColor.split(" ");
 
-        {/* Lead Visitor Contact Details */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-amber-50/40 border border-amber-200/60">
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-              Lead Visitor Name *
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Rahul Sharma"
-              value={leadName}
-              onChange={(e) => setLeadName(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-white rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-amber-500"
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-              Email for E-Ticket *
-            </label>
-            <input
-              type="email"
-              placeholder="name@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-white rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-amber-500"
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-              Mobile Contact Number *
-            </label>
-            <input
-              type="tel"
-              placeholder="+91 98765 43210"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-white rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-amber-500"
-              required
-            />
-          </div>
-        </div>
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => setSelectedSlug(d.slug)}
+                    className={cn(
+                      "p-3 rounded-lg text-left border transition-all text-xs flex flex-col justify-between gap-2 cursor-pointer",
+                      isSelected
+                        ? "bg-[#F8F5EE] border-[#C58A24] ring-1 ring-[#C58A24]/30 text-[#111827]"
+                        : "bg-white border-[#E5E7EB] hover:border-[#CBD5E1] hover:bg-[#FAF8F5]/60 text-[#475569]"
+                    )}
+                  >
+                    <div>
+                      <span className="font-semibold text-[#111827] block line-clamp-1">
+                        {d.name}
+                      </span>
+                      <span className="text-[#64748B] text-[11px] block mt-0.5">
+                        {d.state}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between pt-1 border-t border-[#F1F5F9]">
+                      <span
+                        className={`inline-flex items-center gap-1 text-[10px] font-semibold ${textCol}`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${dotBg}`} />
+                        {d.current_crowd_level}
+                      </span>
+                      <span className="font-semibold text-[#111827] tabular-nums">
+                        {formatCurrency(d.base_ticket_price)}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
 
-        {/* Individual Visitors */}
-        <div className="space-y-3">
-          {visitors.map((visitor, idx) => (
-            <div
-              key={idx}
-              className="p-3.5 rounded-xl bg-white/70 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center gap-3"
-            >
-              <div className="sm:w-8 font-semibold text-xs text-slate-400">
-                #{idx + 1}
+          {/* Step 2: Date & Visiting Slot */}
+          <section className="bg-white border border-[#E5E7EB] rounded-xl p-5 sm:p-6 space-y-4 shadow-2xs">
+            <div className="flex items-center gap-2.5 border-b border-[#F1F5F9] pb-3.5">
+              <span className="w-6 h-6 rounded-md bg-[#111827] text-[#E5B55C] flex items-center justify-center text-xs font-bold tabular-nums">
+                2
+              </span>
+              <h2 className="font-serif font-semibold text-lg text-[#111827]">
+                Visit Date &amp; Arrival Window
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#111827] mb-1.5">
+                  Scheduled Date
+                </label>
+                <input
+                  type="date"
+                  value={visitDate}
+                  min={new Date().toISOString().split("T")[0]}
+                  onChange={(e) => setVisitDate(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-white rounded-lg border border-[#E5E7EB] focus:outline-none focus:ring-2 focus:ring-[#C58A24]/25 focus:border-[#C58A24] text-[#111827]"
+                  required
+                />
+                {selectedDestination?.closed_days?.length > 0 && (
+                  <p className="text-[11px] text-rose-700 font-medium mt-1.5">
+                    Closed weekly on {selectedDestination.closed_days.join(", ")}
+                  </p>
+                )}
               </div>
 
-              <div className="flex-1 grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <div className="md:col-span-2">
+                <label className="block text-xs font-semibold text-[#111827] mb-1.5">
+                  Capacity-Governed Time Slot
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {availableSlots.map((slot) => {
+                    const isSelected = selectedSlotId === slot.id;
+                    const dotColor =
+                      slot.expected_crowd_level === "Low"
+                        ? "bg-emerald-600 text-emerald-700"
+                        : slot.expected_crowd_level === "Moderate"
+                        ? "bg-amber-500 text-amber-700"
+                        : "bg-red-600 text-red-700";
+                    const [dotBg, textCol] = dotColor.split(" ");
+
+                    return (
+                      <button
+                        key={slot.id}
+                        type="button"
+                        onClick={() => setSelectedSlotId(slot.id)}
+                        className={cn(
+                          "px-3 py-2.5 rounded-lg border text-left text-xs transition-all flex items-center justify-between gap-2 cursor-pointer",
+                          isSelected
+                            ? "bg-[#F8F5EE] border-[#C58A24] ring-1 ring-[#C58A24]/30 text-[#111827] font-semibold"
+                            : "bg-white border-[#E5E7EB] hover:border-[#CBD5E1] text-[#475569]"
+                        )}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Clock className="w-3.5 h-3.5 text-[#C58A24] shrink-0" />
+                          <span className="truncate">{slot.label}</span>
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1 text-[10px] font-semibold shrink-0 ${textCol}`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${dotBg}`} />
+                          {slot.expected_crowd_level}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Step 3: Lead Contact & Visitor Manifest */}
+          <section className="bg-white border border-[#E5E7EB] rounded-xl p-5 sm:p-6 space-y-5 shadow-2xs">
+            <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3.5">
+              <div className="flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-md bg-[#111827] text-[#E5B55C] flex items-center justify-center text-xs font-bold tabular-nums">
+                  3
+                </span>
+                <h2 className="font-serif font-semibold text-lg text-[#111827]">
+                  Visitor Details &amp; ID Manifest
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={addVisitor}
+                disabled={visitors.length >= 6}
+                className="text-xs font-semibold text-[#C58A24] hover:text-[#9A5D14] disabled:opacity-40 cursor-pointer"
+              >
+                + Add Visitor (Max 6)
+              </button>
+            </div>
+
+            {/* Lead Visitor Contact Details */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-lg bg-[#FAF8F5] border border-[#E5E7EB]">
+              <div>
+                <label className="block text-[11px] font-semibold text-[#111827] mb-1">
+                  Lead Visitor Name *
+                </label>
                 <input
                   type="text"
-                  placeholder="Visitor Full Name"
-                  value={visitor.fullName}
-                  onChange={(e) =>
-                    handleVisitorChange(idx, "fullName", e.target.value)
-                  }
-                  className="px-2.5 py-1.5 text-xs bg-white rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                  placeholder="e.g. Rahul Sharma"
+                  value={leadName}
+                  onChange={(e) => setLeadName(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-white rounded-lg border border-[#E5E7EB] focus:outline-none focus:ring-2 focus:ring-[#C58A24]/25 focus:border-[#C58A24]"
                   required
                 />
-
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[#111827] mb-1">
+                  Email for E-Ticket *
+                </label>
                 <input
-                  type="number"
-                  placeholder="Age"
-                  min={1}
-                  max={110}
-                  value={visitor.age}
-                  onChange={(e) =>
-                    handleVisitorChange(idx, "age", Number(e.target.value))
-                  }
-                  className="px-2.5 py-1.5 text-xs bg-white rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                  type="email"
+                  placeholder="name@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-white rounded-lg border border-[#E5E7EB] focus:outline-none focus:ring-2 focus:ring-[#C58A24]/25 focus:border-[#C58A24]"
                   required
                 />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[#111827] mb-1">
+                  Mobile Number *
+                </label>
+                <input
+                  type="tel"
+                  placeholder="+91 98765 43210"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-white rounded-lg border border-[#E5E7EB] focus:outline-none focus:ring-2 focus:ring-[#C58A24]/25 focus:border-[#C58A24]"
+                  required
+                />
+              </div>
+            </div>
 
-                <select
-                  value={visitor.categoryName}
-                  onChange={(e) =>
-                    handleVisitorChange(idx, "categoryName", e.target.value)
+            {/* Individual Visitors */}
+            <div className="space-y-2.5">
+              {visitors.map((visitor, idx) => (
+                <div
+                  key={idx}
+                  className="p-3 rounded-lg bg-white border border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center gap-2.5"
+                >
+                  <div className="sm:w-7 font-semibold text-xs text-[#64748B] tabular-nums">
+                    #{idx + 1}
+                  </div>
+
+                  <div className="flex-1 grid grid-cols-1 sm:grid-cols-4 gap-2">
+                    <input
+                      type="text"
+                      placeholder="Visitor Full Name"
+                      value={visitor.fullName}
+                      onChange={(e) =>
+                        handleVisitorChange(idx, "fullName", e.target.value)
+                      }
+                      className="px-2.5 py-2 text-xs bg-white rounded-lg border border-[#E5E7EB] focus:outline-none focus:ring-2 focus:ring-[#C58A24]/25 focus:border-[#C58A24]"
+                      required
+                    />
+
+                    <input
+                      type="number"
+                      placeholder="Age"
+                      min={1}
+                      max={110}
+                      value={visitor.age}
+                      onChange={(e) =>
+                        handleVisitorChange(idx, "age", Number(e.target.value))
+                      }
+                      className="px-2.5 py-2 text-xs bg-white rounded-lg border border-[#E5E7EB] focus:outline-none focus:ring-2 focus:ring-[#C58A24]/25 focus:border-[#C58A24]"
+                      required
+                    />
+
+                    <select
+                      value={visitor.categoryName}
+                      onChange={(e) =>
+                        handleVisitorChange(idx, "categoryName", e.target.value)
+                      }
+                      className="px-2.5 py-2 text-xs bg-white rounded-lg border border-[#E5E7EB] focus:outline-none focus:ring-2 focus:ring-[#C58A24]/25 focus:border-[#C58A24]"
+                    >
+                      {availableCategories.map((c) => (
+                        <option key={c.id} value={c.category_name}>
+                          {c.category_name} ({formatCurrency(c.price)})
+                        </option>
+                      ))}
+                    </select>
+
+                    <select
+                      value={visitor.idProofType}
+                      onChange={(e) =>
+                        handleVisitorChange(idx, "idProofType", e.target.value)
+                      }
+                      className="px-2.5 py-2 text-xs bg-white rounded-lg border border-[#E5E7EB] focus:outline-none focus:ring-2 focus:ring-[#C58A24]/25 focus:border-[#C58A24]"
+                    >
+                      <option value="Aadhaar Card">Aadhaar Card</option>
+                      <option value="Passport">Passport</option>
+                      <option value="Voter ID">Voter ID</option>
+                      <option value="Driver License">Driver License</option>
+                      <option value="Student Photo ID">Student Photo ID</option>
+                    </select>
+                  </div>
+
+                  {visitors.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeVisitor(idx)}
+                      className="text-xs text-rose-600 hover:text-rose-700 font-medium px-2 py-1 cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Step 4: Payment Method Selection */}
+          <section className="bg-white border border-[#E5E7EB] rounded-xl p-5 sm:p-6 space-y-4 shadow-2xs">
+            <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3.5">
+              <div className="flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-md bg-[#111827] text-[#E5B55C] flex items-center justify-center text-xs font-bold tabular-nums">
+                  4
+                </span>
+                <h2 className="font-serif font-semibold text-lg text-[#111827]">
+                  Payment Method
+                </h2>
+              </div>
+              <span className="text-[11px] font-medium text-[#64748B] flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                256-bit Encrypted
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {/* Method 1: Demo Payment */}
+              <div
+                onClick={() => setPaymentMethod("demo")}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setPaymentMethod("demo");
                   }
-                  className="px-2.5 py-1.5 text-xs bg-white rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-amber-500"
-                >
-                  {availableCategories.map((c) => (
-                    <option key={c.id} value={c.category_name}>
-                      {c.category_name} ({formatCurrency(c.price)})
-                    </option>
-                  ))}
-                </select>
+                }}
+                className={cn(
+                  "p-4 rounded-xl border cursor-pointer transition-all select-none",
+                  paymentMethod === "demo"
+                    ? "border-emerald-600 bg-emerald-50/40 ring-1 ring-emerald-600/20"
+                    : "border-[#E5E7EB] bg-white hover:border-[#CBD5E1]"
+                )}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={cn(
+                        "w-9 h-9 rounded-lg flex items-center justify-center shrink-0",
+                        paymentMethod === "demo"
+                          ? "bg-emerald-600 text-white"
+                          : "bg-[#FAF8F5] text-[#64748B] border border-[#E5E7EB]"
+                      )}
+                    >
+                      <Zap className="w-4 h-4" />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-[#111827] text-sm">
+                          Demo Payment
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Instant Pass
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#64748B] leading-snug">
+                        1-click test checkout that issues your QR entry pass immediately without card or UPI details.
+                      </p>
+                    </div>
+                  </div>
+                  <div
+                    className={cn(
+                      "w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-1",
+                      paymentMethod === "demo"
+                        ? "border-emerald-600 bg-emerald-600"
+                        : "border-[#CBD5E1]"
+                    )}
+                  >
+                    {paymentMethod === "demo" && (
+                      <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                    )}
+                  </div>
+                </div>
+              </div>
 
-                <select
-                  value={visitor.idProofType}
-                  onChange={(e) =>
-                    handleVisitorChange(idx, "idProofType", e.target.value)
+              {/* Method 2: Razorpay Gateway */}
+              <div
+                onClick={() => setPaymentMethod("razorpay")}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setPaymentMethod("razorpay");
                   }
-                  className="px-2.5 py-1.5 text-xs bg-white rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-amber-500"
-                >
-                  <option value="Aadhaar Card">Aadhaar Card</option>
-                  <option value="Passport">Passport</option>
-                  <option value="Voter ID">Voter ID</option>
-                  <option value="Driver License">Driver License</option>
-                  <option value="Student Photo ID">Student Photo ID</option>
-                </select>
-              </div>
-
-              {visitors.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => removeVisitor(idx)}
-                  className="text-xs text-rose-600 hover:text-rose-700 px-2 py-1"
-                >
-                  Remove
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      </GlassCard>
-
-      {/* Step 4: Payment Method Selection */}
-      <GlassCard className="p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
-          <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-amber-600 text-white flex items-center justify-center text-xs font-bold font-mono">
-              4
-            </span>
-            <h3 className="font-serif font-bold text-slate-900 text-lg">
-              Select Payment Method
-            </h3>
-          </div>
-          <span className="text-[11px] font-mono text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-300 flex items-center gap-1 font-bold">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-            256-bit Encrypted
-          </span>
-        </div>
-
-        {/* Payment Options Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Method 1: Demo / Instant Test Payment */}
-          <div
-            onClick={() => setPaymentMethod("demo")}
-            className={cn(
-              "p-5 rounded-2xl border-2 cursor-pointer transition-all relative shadow-sm select-none",
-              paymentMethod === "demo"
-                ? "border-emerald-600 bg-gradient-to-br from-emerald-50/90 via-white to-emerald-50/40 ring-2 ring-emerald-500/20 shadow-md"
-                : "border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50/20"
-            )}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3.5">
-                <div
-                  className={cn(
-                    "w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-md transition-colors",
-                    paymentMethod === "demo"
-                      ? "bg-gradient-to-tr from-emerald-600 to-teal-500 text-white shadow-emerald-600/25"
-                      : "bg-slate-100 text-slate-600"
-                  )}
-                >
-                  <Zap className="w-5 h-5" />
-                </div>
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-900 text-sm">
-                      Demo Payment
-                    </span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                      ⚡ Instant Pass
-                    </span>
+                }}
+                className={cn(
+                  "p-4 rounded-xl border cursor-pointer transition-all select-none",
+                  paymentMethod === "razorpay"
+                    ? "border-[#C58A24] bg-[#F8F5EE] ring-1 ring-[#C58A24]/25"
+                    : "border-[#E5E7EB] bg-white hover:border-[#CBD5E1]"
+                )}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={cn(
+                        "w-9 h-9 rounded-lg flex items-center justify-center shrink-0",
+                        paymentMethod === "razorpay"
+                          ? "bg-[#111827] text-[#E5B55C]"
+                          : "bg-[#FAF8F5] text-[#64748B] border border-[#E5E7EB]"
+                      )}
+                    >
+                      <CreditCard className="w-4 h-4" />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-[#111827] text-sm">
+                          Razorpay Gateway
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#FAF8F5] text-[#9A5D14] border border-[#C58A24]/30">
+                          UPI / Cards
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#64748B] leading-snug">
+                        Pay securely using UPI (GPay, PhonePe, Paytm), Credit/Debit Cards, or NetBanking.
+                      </p>
+                    </div>
                   </div>
-                  <p className="text-xs text-slate-600 leading-snug">
-                    Instant 1-click test checkout. Simulates successful payment and generates your <strong>official entry QR ticket immediately</strong> without entering real cards or UPI.
-                  </p>
-                  <div className="pt-1.5 flex items-center gap-2 text-[11px] text-emerald-800 font-medium">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>No card / UPI details needed</span>
+                  <div
+                    className={cn(
+                      "w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-1",
+                      paymentMethod === "razorpay"
+                        ? "border-[#C58A24] bg-[#C58A24]"
+                        : "border-[#CBD5E1]"
+                    )}
+                  >
+                    {paymentMethod === "razorpay" && (
+                      <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                    )}
                   </div>
-                </div>
-              </div>
-
-              <div className="shrink-0 pt-1">
-                <div
-                  className={cn(
-                    "w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all",
-                    paymentMethod === "demo"
-                      ? "border-emerald-600 bg-emerald-600 text-white"
-                      : "border-slate-300 bg-white"
-                  )}
-                >
-                  {paymentMethod === "demo" && (
-                    <div className="w-2 h-2 rounded-full bg-white" />
-                  )}
                 </div>
               </div>
             </div>
-          </div>
+          </section>
+        </div>
 
-          {/* Method 2: Razorpay Secure Payment Gateway */}
-          <div
-            onClick={() => setPaymentMethod("razorpay")}
-            className={cn(
-              "p-5 rounded-2xl border-2 cursor-pointer transition-all relative shadow-sm select-none",
-              paymentMethod === "razorpay"
-                ? "border-amber-600 bg-gradient-to-br from-amber-50/90 via-white to-amber-50/40 ring-2 ring-amber-500/20 shadow-md"
-                : "border-slate-200 bg-white hover:border-amber-300 hover:bg-amber-50/20"
-            )}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3.5">
-                <div
-                  className={cn(
-                    "w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-md transition-colors",
-                    paymentMethod === "razorpay"
-                      ? "bg-slate-900 text-amber-400 shadow-slate-900/20"
-                      : "bg-slate-100 text-slate-600"
-                  )}
-                >
-                  <CreditCard className="w-5 h-5" />
+        {/* Right Sticky Column (4 Cols): Order Summary & Checkout */}
+        <aside className="lg:col-span-4 lg:sticky lg:top-20">
+          <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm overflow-hidden">
+            <div className="bg-[#0F172A] text-white p-5 space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#E5B55C] block">
+                Reservation Summary
+              </span>
+              <h3 className="font-serif text-lg font-semibold leading-snug">
+                {selectedDestination.name}
+              </h3>
+              <p className="text-xs text-slate-300">
+                {selectedDestination.location}, {selectedDestination.state}
+              </p>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <dl className="space-y-2.5 text-xs border-b border-[#F1F5F9] pb-4">
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-[#64748B]">Visit Date</dt>
+                  <dd className="font-semibold text-[#111827] tabular-nums">
+                    {formatDate(visitDate)}
+                  </dd>
                 </div>
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-900 text-sm">
-                      Razorpay Gateway
-                    </span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                      Live / UPI
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-600 leading-snug">
-                    Pay securely using <strong>UPI</strong> (Google Pay, PhonePe, Paytm, BHIM), <strong>Credit / Debit Cards</strong>, or <strong>NetBanking</strong>.
-                  </p>
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px] text-slate-600 font-mono">
-                    <span className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-semibold">
-                      UPI / QR
-                    </span>
-                    <span className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-semibold">
-                      Cards
-                    </span>
-                    <span className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-semibold">
-                      NetBanking
-                    </span>
-                  </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-[#64748B]">Arrival Window</dt>
+                  <dd className="font-semibold text-[#111827] text-right">
+                    {activeSlotObj?.label || "Morning Slot"}
+                  </dd>
                 </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-[#64748B]">Registered Visitors</dt>
+                  <dd className="font-semibold text-[#111827] tabular-nums">
+                    {visitors.length} {visitors.length === 1 ? "person" : "persons"}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-[#64748B]">Checkout Mode</dt>
+                  <dd className="font-semibold text-[#111827]">
+                    {paymentMethod === "demo" ? "Demo Instant Pass" : "Razorpay UPI / Card"}
+                  </dd>
+                </div>
+              </dl>
+
+              {/* Total Payable */}
+              <div className="flex items-baseline justify-between">
+                <span className="text-xs font-medium text-[#64748B]">
+                  Payable Entry Tariff
+                </span>
+                <span className="font-serif text-2xl font-bold text-[#111827] tabular-nums">
+                  {formatCurrency(totalAmount)}
+                </span>
               </div>
 
-              <div className="shrink-0 pt-1">
-                <div
-                  className={cn(
-                    "w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all",
-                    paymentMethod === "razorpay"
-                      ? "border-amber-600 bg-amber-600 text-white"
-                      : "border-slate-300 bg-white"
-                  )}
-                >
-                  {paymentMethod === "razorpay" && (
-                    <div className="w-2 h-2 rounded-full bg-white" />
-                  )}
-                </div>
-              </div>
+              {/* Primary Checkout CTA */}
+              <Button
+                type="submit"
+                size="lg"
+                variant="primary"
+                isLoading={isSubmitting}
+                className={cn(
+                  "w-full font-semibold shadow-sm transition-all cursor-pointer",
+                  paymentMethod === "demo"
+                    ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                    : "bg-[#111827] hover:bg-[#1E293B] text-white"
+                )}
+              >
+                {paymentMethod === "demo" ? (
+                  <>
+                    <Zap className="w-4 h-4 mr-2" />
+                    <span>Continue with Demo Payment</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-4 h-4 mr-2 text-[#E5B55C]" />
+                    <span>Pay {formatCurrency(totalAmount)} with Razorpay</span>
+                  </>
+                )}
+              </Button>
+
+              <p className="text-[11px] text-[#64748B] text-center leading-relaxed">
+                Digital 3-hour QR passes are generated immediately upon confirmation.
+              </p>
             </div>
           </div>
-        </div>
-      </GlassCard>
-
-      {/* Step 5: Summary & Instant Confirmation */}
-      <GlassCard variant="gold" className="p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-amber-300/80 pb-4">
-          <div>
-            <h4 className="font-serif font-bold text-lg text-amber-950">
-              Booking Summary & Tariff Breakdown
-            </h4>
-            <p className="text-xs text-amber-900/80">
-              {visitors.length} visitor(s) reserved for {selectedDestination.name}
-            </p>
-          </div>
-
-          <div className="text-right">
-            <span className="text-xs text-amber-900 block font-medium">
-              Payable Entry Tariff
-            </span>
-            <span className="text-2xl font-serif font-bold text-amber-950">
-              {formatCurrency(totalAmount)}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
-          <p className="text-xs text-amber-900/80 max-w-md">
-            {paymentMethod === "demo" ? (
-              <>
-                ⚡ <strong>1-Click Demo Mode Active:</strong> Simulates instant payment verification and displays your official scannable entry QR pass immediately without entering real card or UPI details.
-              </>
-            ) : (
-              <>
-                Clicking the button below will open the secure <strong>Razorpay checkout</strong>. Digital 3-hour QR passes are generated automatically upon verified transaction.
-              </>
-            )}
-          </p>
-
-          <Button
-            type="submit"
-            size="lg"
-            variant="primary"
-            isLoading={isSubmitting}
-            className={cn(
-              "w-full sm:w-auto px-8 font-semibold shadow-xl transition-all cursor-pointer",
-              paymentMethod === "demo"
-                ? "bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white shadow-emerald-700/25"
-                : "bg-slate-900 hover:bg-slate-800 text-white shadow-slate-900/20"
-            )}
-          >
-            {paymentMethod === "demo" ? (
-              <>
-                <Zap className="w-4 h-4 mr-2 text-emerald-300" />
-                <span>Continue with Demo Payment & View Ticket</span>
-              </>
-            ) : (
-              <>
-                <Lock className="w-4 h-4 mr-2 text-amber-400" />
-                <span>Pay {formatCurrency(totalAmount)} with Razorpay</span>
-              </>
-            )}
-          </Button>
-        </div>
-      </GlassCard>
+        </aside>
+      </div>
     </form>
   );
 };

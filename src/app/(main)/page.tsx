@@ -233,7 +233,7 @@ export default async function HomePage() {
               href="/destinations"
               className="px-6 py-3.5 rounded-xl font-semibold text-sm bg-white/80 border border-amber-300 text-slate-900 hover:bg-white transition-all"
             >
-              Explore All 8 Destinations
+              Explore All {allDestinations.length} Destinations
             </Link>
           </div>
         </GlassCard>

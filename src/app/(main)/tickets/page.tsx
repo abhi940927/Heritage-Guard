@@ -9,7 +9,7 @@ import { getCurrentActiveUser } from "@/services/authService";
 import { TicketBookingForm } from "@/components/booking/TicketBookingForm";
 import { SignInRequiredCard } from "@/components/booking/SignInRequiredCard";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
-import { Ticket, ShieldCheck, CheckCircle2 } from "lucide-react";
+import { Ticket } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Ticket Booking & Time Slot Reservation | Heritage Site Management",
@@ -46,19 +46,19 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
     : [[], []];
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
       <Breadcrumbs items={[{ name: "Ticket Reservations", url: "/tickets" }]} />
 
-      <div className="space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-semibold">
-          <Ticket className="w-3.5 h-3.5 text-amber-700" />
+      <div className="border-b border-[#E5E7EB] pb-5 space-y-2">
+        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#C58A24]">
+          <Ticket className="w-3.5 h-3.5 text-[#C58A24]" />
           <span>Official Digital Reservation Window</span>
         </div>
-        <h1 className="font-serif text-3xl sm:text-5xl font-bold text-slate-900">
+        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#111827] tracking-tight">
           Heritage Entry Passes &amp; Time Slots
         </h1>
-        <p className="text-sm text-slate-600 max-w-2xl leading-relaxed">
-          Select your monument, choose a crowd-governed visiting window, and register your party. Official digital vouchers with unique reference codes are generated immediately.
+        <p className="text-xs sm:text-sm text-[#64748B] max-w-2xl leading-relaxed">
+          Select your monument, choose a capacity-governed visiting window, and register your party. Digital QR passes are issued immediately upon confirmation.
         </p>
       </div>
 
